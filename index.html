@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sfregamento</title>
+<style>
+:root{--fg:#2a1a10;--mut:#7d6650;--acc:#9a3f1f;--carta:#f6ecd9;--patina:0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--fg);font:18px/1.65 "Iowan Old Style",Palatino,Georgia,serif;
+background:radial-gradient(circle at 50% 0,#5a3320,#24140c 55%,#120a06) fixed}
+main{max-width:640px;margin:0 auto;padding:28px 14px 48px}
+header{text-align:center;color:#f1ddbd;margin-bottom:22px}
+h1{margin:10px 0 0;font-size:1.35rem;font-weight:normal;letter-spacing:.38em;text-indent:.38em;text-transform:uppercase}
+header small{font-style:italic;color:#b9936d}
+svg{width:128px;height:70px;overflow:visible}
+.noce{transform-box:fill-box;transform-origin:center;animation:gira 14s linear infinite}
+.noce+.noce{animation-direction:reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.noce{animation:none}}
+#v{position:relative;background:var(--carta);border-radius:18px;padding:26px 22px;overflow:hidden;
+box-shadow:0 24px 60px #0009,inset 0 0 calc(40px + var(--patina)*9px) rgba(120,66,24,calc(.18 + var(--patina)*.05));
+animation:entra .5s ease both}
+@keyframes entra{from{opacity:0;transform:translateY(12px)}}
+#v>:first-child{margin-top:0}
+textarea,select{width:100%;font:inherit;color:inherit;background:#fffaf0b3;border:1px solid #c6a97f;border-radius:10px;padding:12px}
+textarea{min-height:40vh;resize:vertical}
+textarea:focus,select:focus{outline:2px solid var(--acc);border-color:transparent}
+button{font:inherit;color:#fdf0da;background:linear-gradient(160deg,#bb5a2c,#7a2c14);border:0;border-radius:99px;padding:11px 26px;margin:16px 8px 0 0;box-shadow:0 5px 14px #6b2a1266;cursor:pointer;transition:transform .15s}
+button:disabled{opacity:.45}
+button:active{transform:scale(.95)}
+button.sec{background:transparent;color:var(--mut);border:1px solid #bb9c74;box-shadow:none}
+label{display:block;margin-top:16px;color:var(--mut)}
+label input{margin-right:8px;accent-color:var(--acc)}
+.mut{color:var(--mut);font-style:italic}
+.giro{font-size:2.4rem;text-align:center;color:var(--acc);margin:0;letter-spacing:.08em}
+.testo{white-space:pre-wrap;font-size:1.1rem;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#barra{position:fixed;top:0;left:0;z-index:1;height:6px;background:linear-gradient(90deg,#7a2c14,#f0b46a);box-shadow:0 0 14px #f0a050;width:100%}
+h2{font-size:.85rem;letter-spacing:.25em;text-transform:uppercase;color:var(--acc);border-top:1px solid #cdb28a;padding-top:18px;margin-top:28px}
+</style>
+</head>
+<body>
+<div id="barra" hidden></div>
+<main>
+<header>
+<svg viewBox="0 0 128 70" aria-hidden="true"><defs><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e09a58"/><stop offset=".55" stop-color="#9a4a22"/><stop offset="1" stop-color="#4a200e"/></radialGradient></defs><g class="noce"><circle cx="32" cy="35" r="30" fill="url(#g)"/><path d="M32 5q-7 15 0 30t0 30M15 15q10 8 3 18t4 22M49 15q-10 8-3 18t-4 22M6 34q8 3 9 12M58 34q-8 3-9 12" fill="none" stroke="#3a1b0c" stroke-width="2.2" stroke-linecap="round"/></g><g class="noce"><circle cx="96" cy="35" r="30" fill="url(#g)"/><path d="M96 5q-7 15 0 30t0 30M79 15q10 8 3 18t4 22M113 15q-10 8-3 18t-4 22M70 34q8 3 9 12M122 34q-8 3-9 12" fill="none" stroke="#3a1b0c" stroke-width="2.2" stroke-linecap="round"/></g></svg>
+<h1>Sfregamento</h1>
+<small>leggi, perdi, riscrivi</small>
+</header>
+<div id="v"></div>
+</main>
+<script>
+const K='sfregamento';
+const v=document.getElementById('v'), barra=document.getElementById('barra');
+let s=null, timer=null;
+try{s=JSON.parse(localStorage.getItem(K))}catch(e){}
+const salva=()=>{try{s?localStorage.setItem(K,JSON.stringify(s)):localStorage.removeItem(K)}catch(e){}};
+
+function el(tag,testo,cls){
+  const n=document.createElement(tag);
+  if(testo!=null)n.textContent=testo;
+  if(cls)n.className=cls;
+  v.appendChild(n);
+  return n;
+}
+function bottone(testo,fn,cls){const b=el('button',testo,cls);b.onclick=fn;return b}
+
+function disegna(){
+  clearInterval(timer);
+  v.textContent='';
+  barra.hidden=true;
+  document.documentElement.style.setProperty('--patina',s?Math.min(s.versioni.length-1,10):0);
+  v.style.animation='none';v.offsetWidth;v.style.animation='';
+  if(!s)return inizio();
+  ({pronto,leggi,scrivi,busta,arrivo})[s.fase]();
+}
+function vai(fase){s.fase=fase;salva();disegna();scrollTo(0,0)}
+
+function inizio(){
+  el('p','Incolla una pagina. La leggerai una volta sola. Poi leggerai solo te stesso.','mut');
+  const t=el('textarea');
+  el('label','Agente infettante (facoltativo, se vuoto si pesca da Wikipedia)');
+  const ag=el('textarea');
+  ag.style.minHeight='16vh';
+  el('label','Tempo di lettura');
+  const sel=el('select');
+  [['2','lento'],['3','medio'],['5','rapido']].forEach(([val,n])=>{
+    const o=document.createElement('option');o.value=val;o.textContent=n;sel.appendChild(o);
+  });
+  sel.value='3';
+  const lab=el('label');
+  const c=document.createElement('input');c.type='checkbox';
+  lab.append(c,'Nascondi il conto alla rovescia');
+  bottone('Comincia',()=>{
+    if(!t.value.trim())return t.focus();
+    s={fase:'pronto',versioni:[t.value.trim()],ritmo:+sel.value,agente:ag.value.trim(),cieco:c.checked,bozza:''};
+    salva();disegna();
+  });
+}
+
+const LINGUE={ja:'giapponese',fi:'finlandese',zu:'zulu',ar:'arabo',hu:'ungherese',ko:'coreano',sw:'swahili',eu:'basco',is:'islandese',mn:'mongolo',cy:'gallese',th:'thailandese',vi:'vietnamita',tr:'turco',haw:'hawaiano',ka:'georgiano','zh-CN':'cinese',la:'latino',yo:'yoruba',km:'khmer'};
+
+// [lingua scritta, lingua in cui viene letta per sbaglio]
+const EQUIVOCI=[['ja','zh-CN','giapponese letto come cinese'],['fi','et','finlandese letto come estone'],['hu','fi','ungherese letto come finlandese'],['cy','ga','gallese letto come irlandese'],['sv','de','svedese letto come tedesco'],['tr','uz','turco letto come uzbeko'],['pt','ro','portoghese letto come romeno'],['nl','da','olandese letto come danese'],['pl','cs','polacco letto come ceco']];
+const caso=(lista,n)=>lista.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(x=>x[1]);
+
+function pezzi(testo){
+  const out=[''];
+  (testo.match(/[^.!?;\n]*[.!?;\n]*/g)||[]).filter(Boolean).forEach(f=>{
+    (f.match(/[\s\S]{1,1000}/g)).forEach(x=>{
+      if(out.at(-1).length+x.length>1000)out.push('');
+      out[out.length-1]+=x;
+    });
+  });
+  return out;
+}
+
+async function traduci(testo,da,a){
+  let esito='';
+  for(const p of pezzi(testo)){
+    const q=new URLSearchParams({client:'gtx',sl:da,tl:a,dt:'t',q:p});
+    const r=await fetch('https://translate.googleapis.com/translate_a/single?'+q,{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    esito+=d[0].map(x=>x[0]||'').join('')+(p.match(/\s*$/)[0]);
+  }
+  return esito.trim();
+}
+
+function innesta(testo,agente){
+  const t=testo.split(/(\s+)/), donatore=agente.split(/\s+/).filter(Boolean);
+  const parole=Math.ceil(t.length/2);
+  for(let n=Math.max(1,Math.round(parole/25));n>0;n--){
+    const len=Math.min(2+Math.floor(Math.random()*4),parole,donatore.length);
+    const qui=Math.floor(Math.random()*(parole-len+1));
+    const la=Math.floor(Math.random()*(donatore.length-len+1));
+    for(let i=0;i<len;i++)t[(qui+i)*2]=donatore[la+i];
+  }
+  return t.join('');
+}
+
+async function infetta(nota){
+  const bottoni=[...v.querySelectorAll('button')];
+  bottoni.forEach(b=>b.disabled=true);
+  let agente=s.agente, nome='il tuo agente';
+  try{
+    if(!agente){
+      nota.textContent='Cerco un contagio…';
+      const r=await fetch('https://it.wikipedia.org/api/rest_v1/page/random/summary',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw new Error(r.status);
+      const d=await r.json();
+      agente=d.extract; nome='Wikipedia: '+d.title;
+    }
+    if(!agente||!agente.trim())throw new Error('vuoto');
+  }catch(e){
+    bottoni.forEach(b=>b.disabled=false);
+    nota.textContent='Nessun contagio trovato. Controlla la connessione o riprova.';
+    return;
+  }
+  s.modo='infetta';
+  s.rotte=s.rotte||{};
+  s.rotte[s.versioni.length]='infettato da '+nome;
+  s.versioni.push(innesta(s.versioni.at(-1),agente));
+  vai('arrivo');
+}
+
+async function viaggio(nota,forte){
+  s.forte=!!forte; s.modo='viaggio';
+  const bottoni=[...v.querySelectorAll('button')];
+  bottoni.forEach(b=>b.disabled=true);
+  const tappe=forte?caso(EQUIVOCI,4):caso(Object.keys(LINGUE),5).map(k=>[k,k,LINGUE[k]]);
+  let testo=s.versioni.at(-1), da='it';
+  try{
+    for(const [scritta,letta,nome] of tappe){
+      nota.textContent='In viaggio: '+nome+'…';
+      testo=await traduci(testo,da,scritta);
+      da=letta;
+    }
+    nota.textContent='Ritorno a casa…';
+    if(forte){
+      testo=await traduci(testo,tappe.at(-1)[0],'en');
+      testo=await traduci(testo,'en','it');
+    }else testo=await traduci(testo,da,'it');
+    if(!testo)throw new Error('vuoto');
+  }catch(e){
+    bottoni.forEach(b=>b.disabled=false);
+    nota.textContent='Il viaggio si è interrotto. Controlla la connessione o riprova più tardi.';
+    return;
+  }
+  s.rotte=s.rotte||{};
+  s.rotte[s.versioni.length]=tappe.map(t=>t[2]).join(' › ');
+  s.versioni.push(testo);
+  vai('arrivo');
+}
+
+function arrivo(){
+  el('p','Giro '+(s.versioni.length-1),'giro');
+  el('p',s.rotte[s.versioni.length-1],'mut');
+  el('div',s.versioni.at(-1),'testo');
+  const nota=el('p','','mut');
+  bottone('Riparti',()=>s.modo==='infetta'?infetta(nota):viaggio(nota,s.forte));
+  bottone('Continua',()=>vai('pronto'),'sec');
+  bottone('Apri la busta',()=>vai('busta'),'sec');
+}
+
+function pronto(){
+  el('p','Giro '+s.versioni.length,'giro');
+  el('p','Consumalo tu o mandalo in viaggio per cinque lingue a caso.','mut');
+  const nota=el('p','','mut');
+  bottone('Leggi',()=>{
+    const parole=s.versioni.at(-1).split(/\s+/).length;
+    s.durata=Math.max(5,Math.ceil(parole/s.ritmo)+3)*1000;
+    s.fine=Date.now()+s.durata;
+    vai('leggi');
+  });
+  bottone('Fallo viaggiare',()=>viaggio(nota));
+  bottone('Malinteso',()=>viaggio(nota,true));
+  bottone('Infetta',()=>infetta(nota));
+  if(s.versioni.length>1)bottone('Apri la busta',()=>vai('busta'),'sec');
+  else bottone('Cambia testo',()=>{s=null;salva();disegna()},'sec');
+}
+
+function leggi(){
+  el('div',s.versioni.at(-1),'testo');
+  bottone('Basta così',()=>vai('scrivi'),'sec');
+  barra.hidden=s.cieco;
+  const passo=()=>{
+    const resto=s.fine-Date.now();
+    if(resto<=0)return vai('scrivi');
+    barra.style.width=(resto/s.durata*100)+'%';
+  };
+  timer=setInterval(passo,100);
+  passo();
+}
+
+function scrivi(){
+  el('p','Riscrivi quello che resta.','mut');
+  const t=el('textarea');
+  t.value=s.bozza;
+  t.oninput=()=>{s.bozza=t.value;salva()};
+  t.onpaste=t.ondrop=e=>e.preventDefault();
+  bottone('Fatto',()=>{
+    if(!t.value.trim())return t.focus();
+    s.versioni.push(t.value.trim());
+    s.bozza='';
+    vai('pronto');
+  });
+  t.focus();
+}
+
+function busta(){
+  s.versioni.forEach((testo,i)=>{
+    el('h2',i?'Giro '+i:'Originale');
+    if(s.rotte&&s.rotte[i])el('p',s.rotte[i],'mut');
+    el('div',testo,'testo');
+  });
+  bottone('Continua',()=>vai('pronto'));
+  bottone('Scarica',()=>{
+    const txt=s.versioni.map((x,i)=>(i?'GIRO '+i:'ORIGINALE')+'\n\n'+x).join('\n\n———\n\n');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
+    a.download='sfregamento.txt';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  },'sec');
+  bottone('Ricomincia',()=>{
+    if(confirm('Cancellare tutti i giri?')){s=null;salva();disegna()}
+  },'sec');
+}
+
+disegna();
+</script>
+</body>
+</html>
